@@ -435,9 +435,8 @@
   // 年齡計算基準日＝徵選日
   const AUDITION_DATE = new Date(2027, 0, 10);
 
-  // 報名費（依選擇團數）：1 團 / 2 團
-  const FEES = { 1: 200, 2: 300 };
-  const MAX_GROUPS = 2;   // 最多報 2 團
+  // 報名費（依選擇團數）：1 團 / 2 團 / 3 團
+  const FEES = { 1: 200, 2: 300, 3: 350 };
 
   // 團別（依海報）
   const GROUPS = [
@@ -490,9 +489,10 @@
       else if (ageAtAudition < g.min) msg = `・徵選當日 ${ageAtAudition} 歲，未達報名年齡`;
       else if (ageAtAudition > g.max) msg = `・徵選當日 ${ageAtAudition} 歲，超過報名年齡`;
       else ok = true;
-      card.dataset.ok = ok ? "1" : "";
-      card.dataset.msg = msg;
+      cb.disabled = !ok;
       if (!ok) cb.checked = false;
+      card.classList.toggle("off", !ok);
+      why.textContent = msg;
     });
     updateFee();
   }
@@ -511,16 +511,8 @@
   function selected() { return [...document.querySelectorAll('input[name="categories"]:checked')]; }
   function updateFee() {
     const n = selected().length;
-    document.querySelectorAll(".cat").forEach(c => {
-      const cb = c.querySelector("input");
-      const ageOk = c.dataset.ok === "1";
-      const full = n >= MAX_GROUPS && !cb.checked;
-      cb.disabled = !ageOk || full;
-      c.classList.toggle("off", cb.disabled);
-      c.classList.toggle("sel", cb.checked);
-      c.querySelector(".why").textContent = !ageOk ? (c.dataset.msg || "") : (full ? `・每人最多報名 ${MAX_GROUPS} 團` : "");
-    });
-    currentFee = n ? (FEES[n] || 0) : 0;
+    document.querySelectorAll(".cat").forEach(c => c.classList.toggle("sel", c.querySelector("input").checked));
+    currentFee = n ? (FEES[n] || FEES[Object.keys(FEES).length]) : 0;
     $("feeCount").textContent = `已選 ${n} 團・應繳金額`;
     $("feeDisplay").textContent = "NT$ " + currentFee;
   }
