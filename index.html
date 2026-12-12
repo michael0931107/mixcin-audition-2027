@@ -38,7 +38,7 @@
 
   /* 舞台聚光燈背景 */
   .stage{position:fixed;inset:0;z-index:-1;pointer-events:none;
-    background:radial-gradient(ellipse 80% 60% at 50% 40%, #3a0b12 0%, var(--bg) 55%, var(--bg-deep) 100%);}
+    background:radial-gradient(ellipse 80% 60% at 50% 40%, rgba(58,11,18,.55) 0%, rgba(42,8,13,.78) 55%, rgba(28,5,8,.92) 100%);}
   .beam{position:absolute;top:-4%;width:46vw;max-width:620px;height:85vh;
     background:linear-gradient(180deg,rgba(246,197,49,.55) 0%,rgba(246,197,49,.18) 45%,rgba(246,197,49,0) 85%);
     filter:blur(2px);opacity:.75;}
@@ -168,6 +168,18 @@
     padding:10px 18px;border-radius:30px;opacity:0;transition:.25s;z-index:99;font-size:14px}
   .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 
+  /* 背景影片 */
+  .bg-video{position:fixed;inset:0;z-index:-2;overflow:hidden;pointer-events:none;background:var(--bg-deep)}
+  #ytPlayer{position:absolute;top:50%;left:50%;width:100vw;height:56.25vw;min-height:100vh;min-width:177.78vh;
+    transform:translate(-50%,-50%);border:0;pointer-events:none;opacity:0;transition:opacity 1.2s ease}
+  #ytPlayer.on{opacity:1}
+  .sound-btn{position:fixed;right:18px;bottom:calc(20px + env(safe-area-inset-bottom,0px));z-index:50;
+    display:flex;align-items:center;gap:8px;background:rgba(28,5,8,.88);color:#fff;border:1.5px solid var(--gold);
+    border-radius:30px;padding:11px 18px;font:700 14px "Noto Sans TC",sans-serif;cursor:pointer;
+    backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);box-shadow:0 6px 20px rgba(0,0,0,.5);transition:.2s}
+  .sound-btn:hover{background:rgba(74,15,22,.95)}
+  .sound-btn.on{background:var(--gold);color:#3a0b12}
+
   @media (max-width:860px){
     .teams{grid-template-columns:1fr}
     .beam{width:70vw}
@@ -182,6 +194,8 @@
 </style>
 </head>
 <body>
+<div class="bg-video" aria-hidden="true"><div id="ytPlayer"></div></div>
+<button type="button" class="sound-btn" id="soundBtn" aria-pressed="false"><span id="soundIcon">🔇</span><span id="soundText">開啟音樂</span></button>
 <div class="stage" aria-hidden="true">
   <div class="beam l"></div><div class="beam r"></div>
   <div class="lamp l"></div><div class="lamp r"></div>
@@ -586,5 +600,47 @@
     });
   });
 </script>
+<script>
+  /* ===== 背景影片：兩支隨機播放，預設靜音 ===== */
+  const BG_VIDEOS = [
+    { id: "60UYWhxd2do", start: 26 },
+    { id: "qcpXDz9_WWs", start: 0 }
+  ];
+  let bgIndex = Math.floor(Math.random() * BG_VIDEOS.length);
+  let ytPlayer = null, soundOn = false;
+
+  function onYouTubeIframeAPIReady() {
+    const v = BG_VIDEOS[bgIndex];
+    ytPlayer = new YT.Player("ytPlayer", {
+      videoId: v.id,
+      playerVars: { autoplay: 1, mute: 1, start: v.start, controls: 0, rel: 0, modestbranding: 1, playsinline: 1, disablekb: 1, fs: 0, iv_load_policy: 3 },
+      events: {
+        onReady: e => { e.target.mute(); e.target.playVideo(); },
+        onStateChange: e => {
+          if (e.data === YT.PlayerState.PLAYING) document.getElementById("ytPlayer").classList.add("on");
+          if (e.data === YT.PlayerState.ENDED) {
+            // 播完換另一支，兩支輪流
+            bgIndex = (bgIndex + 1) % BG_VIDEOS.length;
+            const n = BG_VIDEOS[bgIndex];
+            ytPlayer.loadVideoById({ videoId: n.id, startSeconds: n.start });
+          }
+        }
+      }
+    });
+  }
+
+  document.getElementById("soundBtn").addEventListener("click", () => {
+    if (!ytPlayer || !ytPlayer.unMute) return;
+    soundOn = !soundOn;
+    if (soundOn) { ytPlayer.unMute(); ytPlayer.setVolume(80); ytPlayer.playVideo(); }
+    else ytPlayer.mute();
+    const b = document.getElementById("soundBtn");
+    b.classList.toggle("on", soundOn);
+    b.setAttribute("aria-pressed", soundOn);
+    document.getElementById("soundIcon").textContent = soundOn ? "🔊" : "🔇";
+    document.getElementById("soundText").textContent = soundOn ? "關閉音樂" : "開啟音樂";
+  });
+</script>
+<script src="https://www.youtube.com/iframe_api"></script>
 </body>
 </html>
